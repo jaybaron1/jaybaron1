@@ -172,6 +172,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if manifest:
             manifest.record(upload_payload)
             print(f"Recorded {len(upload_payload)} uploaded events in {args.manifest}")
+        uploader.upload_boluses(converted)
         print("Upload complete")
 
     return 0
