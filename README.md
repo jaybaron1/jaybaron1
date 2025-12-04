@@ -58,6 +58,26 @@ credentials without editing source code.
 
 ## Usage
 
+### One-shot Windows script
+On Windows, run `sync_mobi_to_tidepool.bat` from the repo root. It will create a
+virtual environment (if missing), install requirements, and perform the
+Nightscout → Tidepool sync using the values in your `.env` file:
+
+```
+sync_mobi_to_tidepool.bat
+```
+
+If you want to pass custom CLI arguments (for example, to change the date
+window), append them after the script name:
+
+```
+sync_mobi_to_tidepool.bat --start-date 2024-01-01T00:00:00Z --end-date 2025-01-01T00:00:00Z
+```
+
+> The script requires `NIGHTSCOUT_URL` (and typically `NIGHTSCOUT_SECRET`) to be
+> set in `.env`. Tidepool credentials are also read from `.env` unless you pass
+> them as CLI flags.
+
 ### Convert a Nightscout export
 You can either point at an existing `export_treatments.json` file or let the CLI
 pull data directly from Nightscout in one step.
