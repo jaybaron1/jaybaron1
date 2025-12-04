@@ -93,6 +93,24 @@ sync_mobi_to_tidepool.bat --start-date 2024-01-01T00:00:00Z --end-date 2025-01-0
 > set in `.env`. Tidepool credentials are also read from `.env` unless you pass
 > them as CLI flags.
 
+If Python is not on `PATH` (for example, installed under
+`C:\Users\you\Python\python.exe`), set `MTP_PYTHON` before running the script to
+point at your interpreter:
+
+```
+set MTP_PYTHON=C:\Users\you\Python\python.exe
+sync_mobi_to_tidepool.bat
+```
+
+`MTP_PYTHON` only affects how the batch file creates the virtual environment;
+the sync itself always runs with the `.venv\Scripts\python.exe` it manages.
+
+The batch file now sets `PYTHONPATH` to the repo root and invokes `python -m pip`
+from the virtual environment, so module imports resolve reliably without needing
+a local install. If you still see pip upgrade notices, you can optionally run
+the printed `python.exe -m pip install --upgrade pip` command inside the `.venv`
+created by the script.
+
 ### Convert a Nightscout export
 You can either point at an existing `export_treatments.json` file or let the CLI
 pull data directly from Nightscout in one step.
