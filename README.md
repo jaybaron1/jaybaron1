@@ -56,6 +56,21 @@ running this tool, keeping the `TCONNECT_*`, `NS_URL`, and `NS_SECRET`
 environment variables in the same `.env` file lets both workflows share
 credentials without editing source code.
 
+### What you still need to provide manually
+This repo bundles the conversion and upload logic, but a few inputs still rely
+on you:
+
+- **Fill in `.env`** with `NIGHTSCOUT_URL`/`NIGHTSCOUT_SECRET` and
+  `TIDEPOOL_USERNAME`/`TIDEPOOL_PASSWORD` (plus any `TCONNECT_*` values if you
+  also run the upstream exporter). Copy `.env.example` as a starting point.
+- **Ensure Nightscout has data** from `tconnectsync` or your preferred source;
+  the converter assumes bolus/combobolus records already exist in Nightscout.
+- **Install Python 3.9+** (or your platform’s supported version) so the
+  provided CLI and batch script can create a virtual environment and run.
+- **Pick your entry point**: either double-click `sync_mobi_to_tidepool.bat` on
+  Windows or run `python -m mobi_to_tidepool.cli` on other platforms with the
+  desired flags. The sync will still honor your `.env` file.
+
 ## Usage
 
 ### One-shot Windows script
@@ -120,6 +135,11 @@ This writes `tidepool_upload.json` containing Tidepool-formatted bolus events.
      `TIDEPOOL_PASSWORD`.
    * The Nightscout export is stored in `export_treatments.json` unless you pass
      `--skip-nightscout-export-file`.
+   * Tidepool uploads automatically use `.tidepool_upload_manifest.json` to skip
+     any GUIDs that were already sent in a prior run, preventing duplicate
+     writes. Delete the manifest if you intentionally want to re-upload.
+   * Before writing, the CLI validates your Tidepool session can read from your
+     data bucket. Pass `--skip-write-check` to bypass the permission probe.
 
 ### Upload to Tidepool (optional)
 To upload directly to Tidepool, provide credentials via environment variables or
@@ -147,6 +167,16 @@ You can adjust how combo boluses are split and their duration assumptions:
 python -m mobi_to_tidepool.cli /path/to/export_treatments.json tidepool.json \
   --combo-split 0.3 \
   --combo-duration 30
+
+To change the dedupe manifest location or disable it entirely:
+
+```bash
+python -m mobi_to_tidepool.cli /path/to/export_treatments.json tidepool.json --upload \
+  --manifest /path/to/custom_manifest.json
+
+# or skip dedupe tracking (may produce duplicates if rerun)
+python -m mobi_to_tidepool.cli /path/to/export_treatments.json tidepool.json --upload --skip-manifest
+```
 ```
 
 ### Example input

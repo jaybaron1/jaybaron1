@@ -16,6 +16,7 @@ from dotenv import load_dotenv
 from .converter import ConversionSettings, convert_treatments
 from .nightscout_client import NightscoutClient
 from .tidepool_client import TidepoolUploader
+from .upload_manifest import UploadManifest
 
 
 def _load_treatments(path: Path) -> list[dict[str, Any]]:
@@ -80,6 +81,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="Tidepool API host (default: https://api.tidepool.org)",
     )
     parser.add_argument(
+        "--manifest",
+        type=Path,
+        default=Path(".tidepool_upload_manifest.json"),
+        help="Path to manifest that tracks uploaded GUIDs to prevent duplicates",
+    )
+    parser.add_argument(
+        "--skip-manifest",
+        action="store_true",
+        help="Disable manifest dedupe checks when uploading",
+    )
+    parser.add_argument(
         "--username",
         default=None,
         help="Tidepool username; required when using --upload if not set in TIDEPOOL_USERNAME",
@@ -88,6 +100,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--password",
         default=None,
         help="Tidepool password; required when using --upload if not set in TIDEPOOL_PASSWORD",
+    )
+    parser.add_argument(
+        "--skip-write-check",
+        action="store_true",
+        help="Skip verifying Tidepool data-bucket read/write access before upload",
     )
     return parser
 
@@ -134,10 +151,27 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"Wrote {len(converted)} Tidepool events to {args.output}")
 
     if args.upload:
+        manifest = None if args.skip_manifest else UploadManifest(args.manifest)
+        upload_payload = converted
+        if manifest:
+            upload_payload = manifest.filter_new(converted)
+            skipped = len(converted) - len(upload_payload)
+            if skipped:
+                print(f"Skipping {skipped} events already present in manifest {args.manifest}")
+        if not upload_payload:
+            print("No new events to upload; exiting without Tidepool write")
+            return 0
+
         uploader = TidepoolUploader(args.tidepool_base_url)
         username = args.username
         password = args.password
         uploader.login(username=username, password=password)
+        if not args.skip_write_check:
+            uploader.verify_write_access()
+        uploader.upload_boluses(upload_payload)
+        if manifest:
+            manifest.record(upload_payload)
+            print(f"Recorded {len(upload_payload)} uploaded events in {args.manifest}")
         uploader.upload_boluses(converted)
         print("Upload complete")
 

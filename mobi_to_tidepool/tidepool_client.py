@@ -66,3 +66,17 @@ class TidepoolUploader:
                 f"Upload failed with status {response.status_code}: {response.text[:200]}"
             )
 
+    def verify_write_access(self) -> None:
+        """Check that the authenticated user can read/write their data bucket."""
+
+        if not self.user_id:
+            raise TidepoolUploadError("Must login before verifying write access")
+
+        response = self.session.get(f"{self.base_url}/data/{self.user_id}", params={"size": 1})
+        if response.status_code == 403:
+            raise TidepoolUploadError("Authenticated user lacks Tidepool data access (403)")
+        if response.status_code >= 300:
+            raise TidepoolUploadError(
+                f"Unable to verify Tidepool permissions (status {response.status_code}): {response.text[:200]}"
+            )
+
